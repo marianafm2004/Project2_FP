@@ -1,0 +1,113 @@
+#ESTE AQUI DO NADA DEIXOU DE DAR O CICLO BEM E EU NÃOMEXI LA SEM SER PARA A PALAVRA FINAL, AMANHA VEJO SE TU NÃO VIRES PRIMEIRO, SORRY O NAO TER SIDO NADA PRODUTIVA :(
+#ALSO EU CRIO SEPARADOS PARA NAO PERDER O CICLO BOM QUE ESTA NO COISO FEIO E PARA NAO FODER O TEU ANTIGO PORQUE PREGUIÇA DE ENTENDER COMMITS
+import requests
+from requests.structures import CaseInsensitiveDict
+
+url = "https://api.geoapify.com/v2/places?categories=commercial.supermarket&filter=rect%3A10.716463143326969%2C48.755151258420966%2C10.835314015356737%2C48.680903341613316&limit=20&apiKey=d8132db320a1439186bc2f9754fee383"
+
+headers = CaseInsensitiveDict()
+headers["Accept"] = "application/json"
+
+resp = requests.get(url, headers=headers)
+
+def categorias(ficheiro):
+    linhas = []
+    categorias = {}
+    for line in ficheiro:
+        line = line.strip()
+        linhas.append(line)
+    for category in linhas:
+        current_dict = categorias
+        parts = category.split('.')
+        for part in parts:
+            current_dict = current_dict.setdefault(part, {})
+    return categorias
+
+def verificacao(categorias, cat_escolhidas):
+    l1 = []
+    l2 = []
+    l3 = []
+    cat_aceites_inicial = ""
+    cat_aceites_middle = ""
+    cat_aceites_final = ""
+    cat_aceites_finalmesmo = ""
+    final = ""
+    for item1 in cat_escolhidas:
+        while item1 not in categorias:
+            print("A categoria {} não foi aceite, escolhe outra ".format(item1))
+            nova = input("Escolhe outra categoria: ").lower()
+            item1 = nova
+            final = item1
+        print("Categoria aceite!")
+
+        if categorias[item1] == {}:
+            print("Categoria aceite")
+        else:
+            l1 = categorias[item1]
+            print("Especifica o resto da categoria. Aqui estão as especificões: ", l1.keys())
+            cat_escolhida_middle = input("Quais são as categorias?").lower()
+
+            while cat_escolhida_middle not in categorias[item1]:
+                print("A categoria {} não foi aceite, escolhe outra ".format(cat_escolhida_middle))
+                nova = input("Escolhe outra categoria: ").lower()
+                cat_escolhida_middle = nova
+                final = final + "." + nova
+            print(final)
+
+
+            if categorias[item1][cat_escolhida_middle] == {}:
+                    print("Categoria aceite")
+            
+            else:
+
+                l2 = categorias[item1][cat_escolhida_middle]
+                print("Categorias aceites!Especifica o resto da categoria. Aqui estão as especificões: ", l2.keys)
+                cat_escolhida_final = input("Quais são as categorias?")
+                while  cat_escolhida_final not in categorias[item1][cat_escolhida_middle]:
+                    print("A categoria {} não foi aceite, escolhe outra ".format(cat_escolhida_final))
+                    nova = input("Escolhe outra categoria: ").lower()
+                    cat_escolhida_final = nova
+                    final = final + "." + nova
+                print("Categoria aceite")
+
+                if categorias[item1][cat_escolhida_middle][cat_escolhida_final] == {}:
+                    print("Categoria aceite")
+                    
+                else:
+                    l3 = categorias[item1][cat_escolhida_middle][cat_escolhida_final]
+                    print( "Aqui estão as especificões: ", l3.keys())
+                    cat_escolhida_finalmesmo = input("Quais são as categorias?")
+                
+                    while  cat_escolhida_finalmesmo not in categorias[item1][cat_escolhida_middle][cat_escolhida_final]:
+                        print("A categoria {} não foi aceite, escolhe outra ".format(cat_escolhida_finalmesmo))
+                        nova = input("Escolhe outra categoria: ").lower()
+                        cat_escolhida_finalmesmo = nova
+                        final = final + "." + nova
+                    print("Categoria aceite")
+            
+    return final
+
+def locais(lat, lon, raio, categorias):
+    
+    url = "https://api.geoapify.com/v2/places?categories={}&filter=around({},{},{})&limit=20&apiKey=d8132db320a1439186bc2f9754fee383".format(categorias, lat, lon, raio)
+
+    headers = CaseInsensitiveDict()
+    headers["Accept"] = "application/json"
+
+    resp = requests.get(url, headers=headers)
+    return resp.json().get('features', [])
+
+def main():
+    ficheiro = open("categories.txt", "r")
+    cat_gerais = categorias(ficheiro)
+
+    lat = float(input("Latitude: "))
+    lon = float(input("Longitude: "))
+    raio = float(input("Raio: "))
+    print("As categorias disponíveis são {}".format(list(cat_gerais.keys())))
+    cat_escolhidas = input("Quais são as categorias? Separa-as por uma vírgula ").lower()
+    cat_usar = verificacao(cat_gerais, cat_escolhidas)
+    resultados = locais(lat, lon, raio, cat_usar)
+    print(resultados)
+
+main()
