@@ -114,3 +114,43 @@ def main():
     print(resultados)
 
 main()
+
+
+
+
+# DUAS OPÕES UMA QUE PERCEBO E OUTRA QUE NAO PERCEBI ATE HOJE O QUE E SYS MAS DE RESTO ESTA FIXE E FOI DEUM TRABALHO BUE OP
+#ALSO, OBVIAMENTO TEM QUE SER ALTERADO MAS UMA ESTA DO CRL E A OUTRA E SO PARA PERCEBERES O QUE QUERIA DIZER
+
+#1
+if len(sys.argv) > 1:
+                while True:
+                    print(
+            '''
+            Do you want to reveal the last played word?
+                        
+            (1) > Yes
+            (2) > No
+                            
+            '''
+                    )
+                    try: answer = int(input('Input > '))
+                    except ValueError: print('Invalid option. Please pick one above.'); sleep(2); clear_terminal(); title_static()
+                    else:
+                        if answer in (1, 2):
+                            break
+                        else: print('Invalid option. Please pick one above.'); sleep(2); clear_terminal(); title_static()
+                if answer == 1:
+                    print(f'The word was: {word}')
+            break 
+
+#2
+def play_again(wins, losses): #função para dar opção de jogar outra vez.
+    resposta = input("Queres jogar outra vez? (Y/N) ").upper() 
+    if resposta == "Y":
+        print("\nJogos ganhos : {}".format(wins))
+        print("Jogos perdidos : {}\n".format(losses)) #apresentar o número de vitórias e derrotas.
+    elif resposta == "N":
+        exit()                                        # termina a leitura do código.
+    else:
+        print("\nResposta inválida!\n")               # se a resposta não for "Y"(Yes) ou "N"(No) vai perguntar outra vez.
+        play_again(wins,losses)
