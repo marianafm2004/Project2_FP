@@ -1,12 +1,5 @@
-#import requests
-#from requests.structures import CaseInsensitiveDict
-
-#url = "https://api.geoapify.com/v2/places?categories=commercial.supermarket&filter=rect%3A10.716463143326969%2C48.755151258420966%2C10.835314015356737%2C48.680903341613316&limit=20&apiKey=d8132db320a1439186bc2f9754fee383"
-
-#headers = CaseInsensitiveDict()
-#headers["Accept"] = "application/json"
-
-#resp = requests.get(url, headers=headers)
+import requests
+from requests.structures import CaseInsensitiveDict
 
 def categorias(ficheiro):
     linhas = []
@@ -20,6 +13,17 @@ def categorias(ficheiro):
         for part in parts:
             current_dict = current_dict.setdefault(part, {})
     return categorias
+
+def pedidos_user(cat_gerais):
+
+    lat = float(input("Latitude: "))
+    lon = float(input("Longitude: "))
+    raio = float(input("Raio (em km): "))
+    print("As categorias disponíveis são {}".format(list(cat_gerais.keys())))
+
+    cat_escolhidas = input("Quais são as categorias? Separa-as por uma vírgula ").lower().split(",")
+
+    return lat, lon, raio, cat_escolhidas
 
 def verificacao(categorias, cat_escolhidas):
     cat_aceites_inicial = ""
@@ -44,7 +48,7 @@ def verificacao(categorias, cat_escolhidas):
                 nova = input("Escolhe outra categoria: ").lower()
                 cat_escolhida_middle = nova
             
-            cat_aceites_middle == cat_escolhida_middle
+            cat_aceites_middle = cat_escolhida_middle
 
             if categorias[cat_escolhida_middle] == {""}:
                     final.setdefault(item1, cat_escolhida_middle)
@@ -81,16 +85,61 @@ def verificacao(categorias, cat_escolhidas):
     return final
 
 
+"""
+def verificacao(categorias, cat_escolhidas):
+    cat_aceites = []
+
+    for item in cat_escolhidas:
+        while item not in categorias:
+            print("A categoria {} não foi aceite, escolhe outra ".format(item))
+            nova = input("Escolhe outra categoria: ").lower()
+            item = nova
+
+        print("A categoria foi aceite!")
+        cat_aceites.append(item)
+    
+    return cat_aceites
+
+def especificacoes (cat_gerais, cat_usar):
+
+    for cat in cat_usar:
+        subcategorias = cat_gerais[cat]
+        
+        if subcategorias:
+            print("As especificações disponíveis para {} são {}".format(cat,list(subcategorias.keys())))
+            esp = input("Escolhe as especificações: Separa-as por uma vírgula ").lower().split(",")
+            if verificacao(subcategorias, esp):
+                return esp
+        else:
+            break
+"""
+
+
+def locais(lat, lon, raio, categorias):
+    
+    url = "https://api.geoapify.com/v2/places?categories={}&filter=around({},{},{})&limit=20&apiKey=d8132db320a1439186bc2f9754fee383".format(categorias, lat, lon, raio)
+
+    headers = CaseInsensitiveDict()
+    headers["Accept"] = "application/json"
+
+    resp = requests.get(url, headers=headers)
+    return resp.json().get('features', [])
+
+
+
 
 def main():
     ficheiro = open("categories.txt", "r")
     cat_gerais = categorias(ficheiro)
 
-    lat = float(input("Latitude: "))
-    lon = float(input("Longitude: "))
-    raio = float(input("Raio: "))
-    
-    cat_escolhidas = input("Quais são as categorias? Separa-as por uma vírgula ").lower().split(", ")
+    lat, lon, raio, cat_escolhidas = pedidos_user(cat_gerais)
+
     cat_usar = verificacao(cat_gerais, cat_escolhidas)
+    print(cat_usar)
+    verificacao(cat_gerais, cat_usar)
+
+    resultados = locais(lat, lon, raio, categorias)
+    print(resultados)
+    
 
 main()
