@@ -1,7 +1,3 @@
-# é preciso corrigir a função verificação continuar o precesso de modo a que continnue em frente se e que faz sentid
-# é preciso ver melhor a cena dos filtros
-
-
 import requests
 from requests.structures import CaseInsensitiveDict
 
@@ -25,117 +21,59 @@ def categorias(ficheiro):
             current_dict = current_dict.setdefault(part, {})
     return categorias
 
+
 def verificacao(categorias, cat_escolhidas):
-    l1 = []
-    l2 = []
-    l3 = []
-    resultados_finais = []
-    final = ""
-    
-    for item in cat_escolhidas:
-        final = ""
+    cat_aceites = []
 
-        while item not in categorias:
-            print("A categoria {} não foi aceite, escolhe outra ".format(item))
+    for cat in cat_escolhidas:
+        while cat not in categorias:
+            print("A categoria {} não foi aceite, escolhe outra ".format(cat))
             nova = input("Escolhe outra categoria: ").lower()
-            item = nova
-            
-
-        final += item
-
-        if categorias[item] == {}:
-            print("Categoria aceite")
-
-        else:
-            l1 = categorias[item]
-            print("Categoria aceite!")
-            mais = input(''' Queres especificar mais?
-                         (1) Sim
-                         (2) Não
-                         ''')
-            if mais == "1":
-                print("Especifica o resto da categoria. Aqui estão as especificões de {}: {}".format(item, list(l1.keys())))
-                cat_escolhida_middle = input("Quais são as categorias?").lower()
-
-                while cat_escolhida_middle not in categorias[item]:
-                    print("A categoria {} não foi aceite, escolhe outra ".format(cat_escolhida_middle))
-                    nova = input("Escolhe outra categoria: ").lower()
-                    cat_escolhida_middle = nova
-
-                final += "." + cat_escolhida_middle
-            
-            else:
-                resultados_finais.append(final)
-                continue
-                
-            if categorias[item][cat_escolhida_middle] == {}:
-                    print("Categoria aceite")
-            
-            else:
-                l2 = categorias[item][cat_escolhida_middle]
-                print("Categoria aceite!")
-                mais = input(''' Queres especificar mais?
-                         (1) Sim
-                         (2) Não
-                         ''')
-                if mais == "1":
-                    print("Especifica o resto da categoria. Aqui estão as especificões de {}: {}".format(item, list(l2.keys())))
-                    cat_escolhida_final = input("Quais são as categorias?").lower()
-
-                    while cat_escolhida_final not in categorias[item][cat_escolhida_middle]:
-                        print("A categoria {} não foi aceite, escolhe outra ".format(cat_escolhida_final))
-                        nova = input("Escolhe outra categoria: ").lower()
-                        cat_escolhida_final = nova
-
-                    final += "." + cat_escolhida_final
-                
-                else:
-                    resultados_finais.append(final)
-                    continue
-
-                if categorias[item][cat_escolhida_middle][cat_escolhida_final] == {}:
-                    print("Categoria aceite")
-                    
-                else:
-                    l3 = categorias[item][cat_escolhida_middle][cat_escolhida_final]
-                    print("Categoria aceite!")
-                    mais = input(''' Queres especificar mais?
-                            (1) Sim
-                            (2) Não
-                            ''')
-                    if mais == "1":
-                        print("Especifica o resto da categoria. Aqui estão as especificões de {}: {}".format(item, list(l3.keys())))
-                        cat_escolhida_final = input("Quais são as categorias?").lower()
-
-                        while  cat_escolhida_finalmesmo not in categorias[item][cat_escolhida_middle][cat_escolhida_final]:
-                            print("A categoria {} não foi aceite, escolhe outra ".format(cat_escolhida_finalmesmo))
-                            nova = input("Escolhe outra categoria: ").lower()
-                            cat_escolhida_finalmesmo = nova
-
-                        final += "." + cat_escolhida_finalmesmo
-                        print("Categoria aceite!")
-
-                    else:
-                        resultados_finais.append(final)
-                        continue
-                """    print( "Aqui estão as especificões: ", l3.keys())
-                    cat_escolhida_finalmesmo = input("Quais são as categorias?")
-                
-                    while  cat_escolhida_finalmesmo not in categorias[item][cat_escolhida_middle][cat_escolhida_final]:
-                        print("A categoria {} não foi aceite, escolhe outra ".format(cat_escolhida_finalmesmo))
-                        nova = input("Escolhe outra categoria: ").lower()
-                        cat_escolhida_finalmesmo = nova
-
-                    final += "." + cat_escolhida_finalmesmo
-                    print("Categoria aceite")"""
-            item = ""
+            cat = nova
         
-            
-    return final
+        print("A categoria {} foi aceite!".format(cat))
+        cat_aceites.append(cat)
+    
+    return cat_aceites
+
+
+
+def especificar (categorias, cat_aceites):
+    resultados_finais = []
+
+    for item in cat_aceites:
+        subcat = categorias[item]
+        
+        if subcat:
+            resposta = input('''Queres especificar a categoria {}?
+                (1) Não
+                (2) Sim '''.format(item))
+        
+            if resposta == "1":
+                resultados_finais.append(item)
+
+            else:
+                print("As categorias disponíveis são {}".format(list(subcat.keys())))
+                cat_escolhidas = input("Quais são as categorias? Separa-as por uma vírgula ").lower().split(",")
+                
+                cat_escolhidas = verificacao(subcat, cat_escolhidas)
+
+                if cat_escolhidas:
+                    sub_cat_aceites = especificar(subcat, cat_escolhidas)
+                    resultados_finais.extend("{}.{}".format(item, subcat) for subcat in sub_cat_aceites)
+        else:
+            resultados_finais.append(item)
+
+    return resultados_finais
+
+
+    
 
 def locais(lat, lon, raio, categorias):
     
     api_key = '546b4b4308c146439de98098809edbbd'
+
+    categorias = '&'.join(categorias)
     api_url = f'https://api.geoapify.com/v2/places?categories={categorias}&lat={lat}&lon={lon}&radius={raio}&apiKey={api_key}'
 
     try:
@@ -181,9 +119,6 @@ def locais(lat, lon, raio, categorias):
             print(f"Nome: {name}\nPaís: {country}\nCidade: {city}\nCódifo Postal: {postcode}\nRua: {street}\nEndereço Completo: {formatted}\nLocalização (Lat, Lon): ({location_lat}, {location_lon})\nDistância à localização de partida: {distance} km\n")
 
         print(f"Total de atrações encontradas: {attractions_count}")
-
-        # Exibir a lista de atrações antes da filtragem
-        print("### Lista de Atrações ###")
         
 
         # Filtrar as atrações com base nas preferências do usuário
@@ -215,6 +150,8 @@ def locais(lat, lon, raio, categorias):
         print(f"Ocorreu um erro: {e}")
 
 
+
+
 def main():
     ficheiro = open("categories.txt", "r")
     cat_gerais = categorias(ficheiro)
@@ -222,12 +159,18 @@ def main():
     lat = float(input("Latitude: "))
     lon = float(input("Longitude: "))
     raio = float(input("Raio: "))
+
     print("As categorias disponíveis são {}".format(list(cat_gerais.keys())))
     cat_escolhidas = input("Quais são as categorias? Separa-as por uma vírgula ").lower().split(",")
     cat_usar = verificacao(cat_gerais, cat_escolhidas)
     print(cat_usar)
-    resultados = locais(lat, lon, raio, cat_usar)
-    print(resultados)
+    cat_espec = especificar(cat_gerais, cat_usar)
+    print(cat_espec)
+
+
+
+    resultados = locais(lat, lon, raio, cat_espec)
+
 
 main()
 
