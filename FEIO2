@@ -1,7 +1,5 @@
-#ESTE AQUI DO NADA DEIXOU DE DAR O CICLO BEM E EU NÃOMEXI LA SEM SER PARA A PALAVRA FINAL, AMANHA VEJO SE TU NÃO VIRES PRIMEIRO, SORRY O NAO TER SIDO NADA PRODUTIVA :(
-#ALSO EU CRIO SEPARADOS PARA NAO PERDER O CICLO BOM QUE ESTA NO COISO FEIO E PARA NAO FODER O TEU ANTIGO PORQUE PREGUIÇA DE ENTENDER COMMITS
-#OS ERROS SÃO: O CICLO NAO TERMINA; POR ALGUM MOTIVO A PARTIR DA SEGUNDA VEZ AS STRING NAO ESTÃO A CONCATENAR; PERGUNTA DUAS VEZES APESAR DE ESTAR BEM ESCRITO
-# O QUE FAZER: PERGUNTAR AO USER SE QUER ESPECIFICAR MAIS COM IF INOOUT BLA BLA = "" PARA PARAR; PERGUNTAR COM FUNÃO YES OU NAO QUE ESTÁ ALGURES NESTE FEIO2, QUANDO FEITO VER SE A DEF LOCAIS DÁ :'(
+# Já corrigi os erros e acrescentei aquela parte do sim ou nao numa das partes e está a funcionar
+
 
 import requests
 from requests.structures import CaseInsensitiveDict
@@ -30,65 +28,80 @@ def verificacao(categorias, cat_escolhidas):
     l1 = []
     l2 = []
     l3 = []
-    cat_aceites_inicial = ""
-    cat_aceites_middle = ""
-    cat_aceites_final = ""
-    cat_aceites_finalmesmo = ""
-    final = ""
-    for item1 in cat_escolhidas:
-        while item1 not in categorias:
-            print("A categoria {} não foi aceite, escolhe outra ".format(item1))
+    resultados_finais = []
+    
+    for item in cat_escolhidas:
+        final = ""
+
+        while item not in categorias:
+            print("A categoria {} não foi aceite, escolhe outra ".format(item))
             nova = input("Escolhe outra categoria: ").lower()
-            item1 = nova
-            final = item1
+            item = nova
+            
         print("Categoria aceite!")
 
-        if categorias[item1] == {}:
+        final += item
+
+        if categorias[item] == {}:
             print("Categoria aceite")
+
         else:
-            l1 = categorias[item1]
-            print("Especifica o resto da categoria. Aqui estão as especificões: ", l1.keys())
-            cat_escolhida_middle = input("Quais são as categorias?").lower()
+            l1 = categorias[item]
+            mais = input(''' Queres especificar mais?
+                         (1) Sim
+                         (2) Não
+                         ''')
+            if mais == "1":
+                print("Especifica o resto da categoria. Aqui estão as especificões de {}: {}".format(item, list(l1.keys())))
+                cat_escolhida_middle = input("Quais são as categorias?").lower()
 
-            while cat_escolhida_middle not in categorias[item1]:
-                print("A categoria {} não foi aceite, escolhe outra ".format(cat_escolhida_middle))
-                nova = input("Escolhe outra categoria: ").lower()
-                cat_escolhida_middle = nova
-                final = final + "." + nova
-            print(final)
+                while cat_escolhida_middle not in categorias[item]:
+                    print("A categoria {} não foi aceite, escolhe outra ".format(cat_escolhida_middle))
+                    nova = input("Escolhe outra categoria: ").lower()
+                    cat_escolhida_middle = nova
 
+                final += "." + cat_escolhida_middle
+            
+            else:
+                resultados_finais.append(final)
+                continue
 
-            if categorias[item1][cat_escolhida_middle] == {}:
+            if categorias[item][cat_escolhida_middle] == {}:
                     print("Categoria aceite")
             
             else:
-
-                l2 = categorias[item1][cat_escolhida_middle]
-                print("Categorias aceites!Especifica o resto da categoria. Aqui estão as especificões: ", l2.keys)
+                l2 = categorias[item][cat_escolhida_middle]
+                print("Categorias aceites!Especifica o resto da categoria. Aqui estão as especificões: ", list(l2.keys()))
                 cat_escolhida_final = input("Quais são as categorias?")
-                while  cat_escolhida_final not in categorias[item1][cat_escolhida_middle]:
+
+                while  cat_escolhida_final not in categorias[item][cat_escolhida_middle]:
                     print("A categoria {} não foi aceite, escolhe outra ".format(cat_escolhida_final))
                     nova = input("Escolhe outra categoria: ").lower()
                     cat_escolhida_final = nova
-                    final = final + "." + nova
+
+                final += "." + cat_escolhida_final
                 print("Categoria aceite")
 
-                if categorias[item1][cat_escolhida_middle][cat_escolhida_final] == {}:
+                if categorias[item][cat_escolhida_middle][cat_escolhida_final] == {}:
                     print("Categoria aceite")
                     
                 else:
-                    l3 = categorias[item1][cat_escolhida_middle][cat_escolhida_final]
+                    l3 = categorias[item][cat_escolhida_middle][cat_escolhida_final]
                     print( "Aqui estão as especificões: ", l3.keys())
                     cat_escolhida_finalmesmo = input("Quais são as categorias?")
                 
-                    while  cat_escolhida_finalmesmo not in categorias[item1][cat_escolhida_middle][cat_escolhida_final]:
+                    while  cat_escolhida_finalmesmo not in categorias[item][cat_escolhida_middle][cat_escolhida_final]:
                         print("A categoria {} não foi aceite, escolhe outra ".format(cat_escolhida_finalmesmo))
                         nova = input("Escolhe outra categoria: ").lower()
                         cat_escolhida_finalmesmo = nova
-                        final = final + "." + nova
+
+                    final += "." + cat_escolhida_finalmesmo
                     print("Categoria aceite")
+            item = ""
+        
+        resultados_finais.append(final)
             
-    return final
+    return resultados_finais
 
 def locais(lat, lon, raio, categorias):
     
@@ -108,8 +121,9 @@ def main():
     lon = float(input("Longitude: "))
     raio = float(input("Raio: "))
     print("As categorias disponíveis são {}".format(list(cat_gerais.keys())))
-    cat_escolhidas = input("Quais são as categorias? Separa-as por uma vírgula ").lower()
+    cat_escolhidas = input("Quais são as categorias? Separa-as por uma vírgula ").lower().split(",")
     cat_usar = verificacao(cat_gerais, cat_escolhidas)
+    print(cat_usar)
     resultados = locais(lat, lon, raio, cat_usar)
     print(resultados)
 
@@ -120,7 +134,7 @@ main()
 
 # DUAS OPÕES UMA QUE PERCEBO E OUTRA QUE NAO PERCEBI ATE HOJE O QUE E SYS MAS DE RESTO ESTA FIXE E FOI DEUM TRABALHO BUE OP
 #ALSO, OBVIAMENTO TEM QUE SER ALTERADO MAS UMA ESTA DO CRL E A OUTRA E SO PARA PERCEBERES O QUE QUERIA DIZER
-
+"""
 #1
 if len(sys.argv) > 1:
                 while True:
@@ -134,11 +148,11 @@ if len(sys.argv) > 1:
             '''
                     )
                     try: answer = int(input('Input > '))
-                    except ValueError: print('Invalid option. Please pick one above.'); sleep(2); clear_terminal(); title_static()
+                    except ValueError: print('Invalid option. Please pick one above.'); time.sleep(2); time.clear_terminal(); time.title_static()
                     else:
                         if answer in (1, 2):
                             break
-                        else: print('Invalid option. Please pick one above.'); sleep(2); clear_terminal(); title_static()
+                        else: print('Invalid option. Please pick one above.'); time.sleep(2); time.clear_terminal(); time.title_static()
                 if answer == 1:
                     print(f'The word was: {word}')
             break 
@@ -154,3 +168,4 @@ def play_again(wins, losses): #função para dar opção de jogar outra vez.
     else:
         print("\nResposta inválida!\n")               # se a resposta não for "Y"(Yes) ou "N"(No) vai perguntar outra vez.
         play_again(wins,losses)
+"""
