@@ -1,4 +1,5 @@
-# Já corrigi os erros e acrescentei aquela parte do sim ou nao numa das partes e está a funcionar
+# é preciso corrigir a função verificação continuar o precesso de modo a que continnue em frente se e que faz sentid
+# é preciso ver melhor a cena dos filtros
 
 
 import requests
@@ -29,6 +30,7 @@ def verificacao(categorias, cat_escolhidas):
     l2 = []
     l3 = []
     resultados_finais = []
+    final = ""
     
     for item in cat_escolhidas:
         final = ""
@@ -38,7 +40,6 @@ def verificacao(categorias, cat_escolhidas):
             nova = input("Escolhe outra categoria: ").lower()
             item = nova
             
-        print("Categoria aceite!")
 
         final += item
 
@@ -47,6 +48,7 @@ def verificacao(categorias, cat_escolhidas):
 
         else:
             l1 = categorias[item]
+            print("Categoria aceite!")
             mais = input(''' Queres especificar mais?
                          (1) Sim
                          (2) Não
@@ -65,29 +67,58 @@ def verificacao(categorias, cat_escolhidas):
             else:
                 resultados_finais.append(final)
                 continue
-
+                
             if categorias[item][cat_escolhida_middle] == {}:
                     print("Categoria aceite")
             
             else:
                 l2 = categorias[item][cat_escolhida_middle]
-                print("Categorias aceites!Especifica o resto da categoria. Aqui estão as especificões: ", list(l2.keys()))
-                cat_escolhida_final = input("Quais são as categorias?")
+                print("Categoria aceite!")
+                mais = input(''' Queres especificar mais?
+                         (1) Sim
+                         (2) Não
+                         ''')
+                if mais == "1":
+                    print("Especifica o resto da categoria. Aqui estão as especificões de {}: {}".format(item, list(l2.keys())))
+                    cat_escolhida_final = input("Quais são as categorias?").lower()
 
-                while  cat_escolhida_final not in categorias[item][cat_escolhida_middle]:
-                    print("A categoria {} não foi aceite, escolhe outra ".format(cat_escolhida_final))
-                    nova = input("Escolhe outra categoria: ").lower()
-                    cat_escolhida_final = nova
+                    while cat_escolhida_final not in categorias[item][cat_escolhida_middle]:
+                        print("A categoria {} não foi aceite, escolhe outra ".format(cat_escolhida_final))
+                        nova = input("Escolhe outra categoria: ").lower()
+                        cat_escolhida_final = nova
 
-                final += "." + cat_escolhida_final
-                print("Categoria aceite")
+                    final += "." + cat_escolhida_final
+                
+                else:
+                    resultados_finais.append(final)
+                    continue
 
                 if categorias[item][cat_escolhida_middle][cat_escolhida_final] == {}:
                     print("Categoria aceite")
                     
                 else:
                     l3 = categorias[item][cat_escolhida_middle][cat_escolhida_final]
-                    print( "Aqui estão as especificões: ", l3.keys())
+                    print("Categoria aceite!")
+                    mais = input(''' Queres especificar mais?
+                            (1) Sim
+                            (2) Não
+                            ''')
+                    if mais == "1":
+                        print("Especifica o resto da categoria. Aqui estão as especificões de {}: {}".format(item, list(l3.keys())))
+                        cat_escolhida_final = input("Quais são as categorias?").lower()
+
+                        while  cat_escolhida_finalmesmo not in categorias[item][cat_escolhida_middle][cat_escolhida_final]:
+                            print("A categoria {} não foi aceite, escolhe outra ".format(cat_escolhida_finalmesmo))
+                            nova = input("Escolhe outra categoria: ").lower()
+                            cat_escolhida_finalmesmo = nova
+
+                        final += "." + cat_escolhida_finalmesmo
+                        print("Categoria aceite!")
+
+                    else:
+                        resultados_finais.append(final)
+                        continue
+                """    print( "Aqui estão as especificões: ", l3.keys())
                     cat_escolhida_finalmesmo = input("Quais são as categorias?")
                 
                     while  cat_escolhida_finalmesmo not in categorias[item][cat_escolhida_middle][cat_escolhida_final]:
@@ -96,22 +127,93 @@ def verificacao(categorias, cat_escolhidas):
                         cat_escolhida_finalmesmo = nova
 
                     final += "." + cat_escolhida_finalmesmo
-                    print("Categoria aceite")
+                    print("Categoria aceite")"""
             item = ""
         
-        resultados_finais.append(final)
             
-    return resultados_finais
+    return final
 
 def locais(lat, lon, raio, categorias):
     
-    url = "https://api.geoapify.com/v2/places?categories={}&filter=around({},{},{})&limit=20&apiKey=d8132db320a1439186bc2f9754fee383".format(categorias, lat, lon, raio)
+    api_key = '546b4b4308c146439de98098809edbbd'
+    api_url = f'https://api.geoapify.com/v2/places?categories={categorias}&lat={lat}&lon={lon}&radius={raio}&apiKey={api_key}'
 
-    headers = CaseInsensitiveDict()
-    headers["Accept"] = "application/json"
+    try:
+        response = requests.get(api_url)
+        response.raise_for_status()  # Check for errors
+        data = response.json()
 
-    resp = requests.get(url, headers=headers)
-    return resp.json().get('features', [])
+        # Processar os resultados da API
+        attractions_count = 0
+        total_distance = 0
+        attractions_list = []
+
+        print("### Lista de Atrações ###")
+        
+        for attraction in data['features']:
+            attractions_count += 1
+            distance = attraction['properties']['distance'] if 'distance' in attraction['properties'] else 0
+            total_distance += distance
+
+            name = attraction['properties']['name'] if 'name' in attraction['properties'] else 'N/A'
+            country = attraction['properties']['country'] if 'country' in attraction['properties'] else 'N/A'
+            street = attraction['properties']['street'] if 'street' in attraction['properties'] else 'N/A'
+            city = attraction['properties']['city'] if 'city' in attraction['properties'] else 'N/A'
+            postcode = attraction['properties']['postcode'] if 'postcode' in attraction['properties'] else 'N/A'
+            formatted = attraction['properties']['formatted'] if 'formatted' in attraction['properties'] else 'N/A'
+            location_lat = attraction['geometry']['coordinates'][1]
+            location_lon = attraction['geometry']['coordinates'][0]
+
+            attraction_info = {
+            "Nome": name,
+            "País": country,
+            "Cidade": city,
+            "Código Postal": postcode,
+            "Rua": street,
+            "Endereço  Completo": formatted,
+            "Localização (Lat, Lon)": (location_lat, location_lon),
+            "Distância à localização de partida": distance
+            }
+
+            attractions_list.append(attraction_info)
+            
+
+            print(f"Nome: {name}\nPaís: {country}\nCidade: {city}\nCódifo Postal: {postcode}\nRua: {street}\nEndereço Completo: {formatted}\nLocalização (Lat, Lon): ({location_lat}, {location_lon})\nDistância à localização de partida: {distance} km\n")
+
+        print(f"Total de atrações encontradas: {attractions_count}")
+
+        # Exibir a lista de atrações antes da filtragem
+        print("### Lista de Atrações ###")
+        
+
+        # Filtrar as atrações com base nas preferências do usuário
+        print("### Filtrar Atrações ###")
+        filter_option = input("Escolha uma opção de filtro (1 - Distância, 2 - País): ")
+
+        if filter_option == '1':
+            max_distance = float(input("Digite a distância máxima desejada em kms: "))
+            filtered_attractions = [attraction_info for attraction_info in attractions_list if attraction_info["Distância à localização de partida"] <= max_distance]
+        elif filter_option == '2':
+            target_country = input("Digite o país desejado para filtrar: ")
+            filtered_attractions = [attraction_info for attraction_info in attractions_list if attraction_info["País"] == target_country]
+        else:
+            print("Opção de filtro inválida.")
+
+        # Exibir a lista de atrações após a filtragem
+        print("\n### Lista de Atrações Filtradas ###")
+        for filtered_attraction in filtered_attractions:
+            print(filtered_attraction)
+
+        if attractions_count > 0:
+            average_distance = total_distance / attractions_count
+            print(f"Total de atrações encontradas: {attractions_count}")
+            print(f"Distância média às atrações: {average_distance:.2f} km")
+
+    except requests.exceptions.HTTPError as err:
+        print(f"Erro na solicitação HTTP: {err}")
+    except Exception as e:
+        print(f"Ocorreu um erro: {e}")
+
 
 def main():
     ficheiro = open("categories.txt", "r")
