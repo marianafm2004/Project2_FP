@@ -36,6 +36,18 @@ def verificacao(categorias, cat_escolhidas):
     
     return cat_aceites
 
+def verificar_lat_lon_raio(lat, lon, raio):
+
+    while not (-90 <= lat <= 90):
+        lat = float(input("Valor não aceite para a latitude, escreve outro valor: "))
+
+    while not (-180 <= lon <= 180):
+        lon = float(input("Valor não aceite para a longitude, escreve outro valor: "))
+    
+    while raio <= 0:
+        raio = float(input("Valor não aceite para o raio, escreve outro valor: "))
+
+    return lat, lon, raio
 
 
 def especificar (categorias, cat_aceites):
@@ -73,7 +85,7 @@ def locais(lat, lon, raio, categorias):
     
     api_key = '546b4b4308c146439de98098809edbbd'
 
-    categorias = '&'.join(categorias)
+    categorias = ','.join(categorias)
     api_url = f'https://api.geoapify.com/v2/places?categories={categorias}&lat={lat}&lon={lon}&radius={raio}&apiKey={api_key}'
 
     try:
@@ -86,7 +98,7 @@ def locais(lat, lon, raio, categorias):
         total_distance = 0
         attractions_list = []
 
-        print("### Lista de Atrações ###")
+        print("### Lista de Atrações ###\n")
         
         for attraction in data['features']:
             attractions_count += 1
@@ -116,39 +128,46 @@ def locais(lat, lon, raio, categorias):
             attractions_list.append(attraction_info)
             
 
-            print(f"Nome: {name}\nPaís: {country}\nCidade: {city}\nCódifo Postal: {postcode}\nRua: {street}\nEndereço Completo: {formatted}\nLocalização (Lat, Lon): ({location_lat}, {location_lon})\nDistância à localização de partida: {distance} km\n")
+            print(f"Nome: {name}\nPaís: {country}\nCidade: {city}\nCódifo Postal: {postcode}\nRua: {street}\nEndereao Completo: {formatted}\nLocalizaaão (Lat, Lon): ({location_lat}, {location_lon})\nDistância à localizaaão de partida: {distance} km\n")
 
         print(f"Total de atrações encontradas: {attractions_count}")
         
 
-        # Filtrar as atrações com base nas preferências do usuário
-        print("### Filtrar Atrações ###")
-        filter_option = input("Escolha uma opção de filtro (1 - Distância, 2 - País): ")
-
-        if filter_option == '1':
-            max_distance = float(input("Digite a distância máxima desejada em kms: "))
-            filtered_attractions = [attraction_info for attraction_info in attractions_list if attraction_info["Distância à localização de partida"] <= max_distance]
-        elif filter_option == '2':
-            target_country = input("Digite o país desejado para filtrar: ")
-            filtered_attractions = [attraction_info for attraction_info in attractions_list if attraction_info["País"] == target_country]
-        else:
-            print("Opção de filtro inválida.")
-
-        # Exibir a lista de atrações após a filtragem
-        print("\n### Lista de Atrações Filtradas ###")
-        for filtered_attraction in filtered_attractions:
-            print(filtered_attraction)
-
-        if attractions_count > 0:
-            average_distance = total_distance / attractions_count
-            print(f"Total de atrações encontradas: {attractions_count}")
-            print(f"Distância média às atrações: {average_distance:.2f} km")
-
     except requests.exceptions.HTTPError as err:
-        print(f"Erro na solicitação HTTP: {err}")
+        print(f"Erro na solicitaaão HTTP: {err}")
     except Exception as e:
         print(f"Ocorreu um erro: {e}")
 
+    return attractions_list, attractions_count, total_distance
+
+def filtros(attractions_list, attractions_count, total_distance):
+    # Filtrar as atrações com base nas preferências do usuário
+    print("### Filtrar Atrações ###")
+    filter_option = input("Escolha uma opção de filtro (1 - Distância, 2 - País): ")
+
+    if filter_option == '1':
+        max_distance = float(input("Digite a distância máxima desejada em kms: "))
+        filtered_attractions = [attraction_info for attraction_info in attractions_list if attraction_info["Distância à localização de partida"] <= max_distance]
+    elif filter_option == '2':
+        target_country = input("Digite o país desejado para filtrar: ")
+        filtered_attractions = [attraction_info for attraction_info in attractions_list if attraction_info["País"] == target_country]
+    else:
+        print("Opção de filtro inválida.")
+
+    # Exibir a lista de atrações após a filtragem
+    print("\n### Lista de Atrações Filtradas ###")
+    for filtered_attraction in filtered_attractions:
+        print(filtered_attraction)
+
+    if attractions_count > 0:
+        average_distance = total_distance / attractions_count
+        print(f"Total de atrações encontradas: {attractions_count}")
+        print(f"Distância média às atrações: {average_distance:.2f} km")
+    else:
+        print("Nenhuma atração encontrada após a filtragem.")
+
+# Exemplo de chamada da função
+# Suponha que você já tenha as variáveis attractions_list, attractions_count, total_distance
 
 
 
@@ -160,6 +179,8 @@ def main():
     lon = float(input("Longitude: "))
     raio = float(input("Raio: "))
 
+    ver = verificar_lat_lon_raio(lat, lon, raio)
+
     print("As categorias disponíveis são {}".format(list(cat_gerais.keys())))
     cat_escolhidas = input("Quais são as categorias? Separa-as por uma vírgula ").lower().split(",")
     cat_usar = verificacao(cat_gerais, cat_escolhidas)
@@ -167,50 +188,9 @@ def main():
     cat_espec = especificar(cat_gerais, cat_usar)
     print(cat_espec)
 
-
-
     resultados = locais(lat, lon, raio, cat_espec)
+
+    print("Deseja especificar a sua pesquisa?")
 
 
 main()
-
-
-
-
-# DUAS OPÕES UMA QUE PERCEBO E OUTRA QUE NAO PERCEBI ATE HOJE O QUE E SYS MAS DE RESTO ESTA FIXE E FOI DEUM TRABALHO BUE OP
-#ALSO, OBVIAMENTO TEM QUE SER ALTERADO MAS UMA ESTA DO CRL E A OUTRA E SO PARA PERCEBERES O QUE QUERIA DIZER
-"""
-#1
-if len(sys.argv) > 1:
-                while True:
-                    print(
-            '''
-            Do you want to reveal the last played word?
-                        
-            (1) > Yes
-            (2) > No
-                            
-            '''
-                    )
-                    try: answer = int(input('Input > '))
-                    except ValueError: print('Invalid option. Please pick one above.'); time.sleep(2); time.clear_terminal(); time.title_static()
-                    else:
-                        if answer in (1, 2):
-                            break
-                        else: print('Invalid option. Please pick one above.'); time.sleep(2); time.clear_terminal(); time.title_static()
-                if answer == 1:
-                    print(f'The word was: {word}')
-            break 
-
-#2
-def play_again(wins, losses): #função para dar opção de jogar outra vez.
-    resposta = input("Queres jogar outra vez? (Y/N) ").upper() 
-    if resposta == "Y":
-        print("\nJogos ganhos : {}".format(wins))
-        print("Jogos perdidos : {}\n".format(losses)) #apresentar o número de vitórias e derrotas.
-    elif resposta == "N":
-        exit()                                        # termina a leitura do código.
-    else:
-        print("\nResposta inválida!\n")               # se a resposta não for "Y"(Yes) ou "N"(No) vai perguntar outra vez.
-        play_again(wins,losses)
-"""

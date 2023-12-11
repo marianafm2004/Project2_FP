@@ -106,8 +106,8 @@ def especificacoes (cat_gerais, cat_usar):
         subcategorias = cat_gerais[cat]
         
         if subcategorias:
-            print("As especificações disponíveis para {} são {}".format(cat,list(subcategorias.keys())))
-            esp = input("Escolhe as especificações: Separa-as por uma vírgula ").lower().split(",")
+            print("As especificaaões disponíveis para {} são {}".format(cat,list(subcategorias.keys())))
+            esp = input("Escolhe as especificaaões: Separa-as por uma vírgula ").lower().split(",")
             if verificacao(subcategorias, esp):
                 return esp
         else:
