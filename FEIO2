@@ -94,9 +94,10 @@ def locais(lat, lon, raio, categorias):
         data = response.json()
 
         # Processar os resultados da API
+        attractions_list = []
         attractions_count = 0
         total_distance = 0
-        attractions_list = []
+        countries = set()
 
         print("### Lista de Atrações ###\n")
         
@@ -104,6 +105,7 @@ def locais(lat, lon, raio, categorias):
             attractions_count += 1
             distance = attraction['properties']['distance'] if 'distance' in attraction['properties'] else 0
             total_distance += distance
+
 
             name = attraction['properties']['name'] if 'name' in attraction['properties'] else 'N/A'
             country = attraction['properties']['country'] if 'country' in attraction['properties'] else 'N/A'
@@ -113,6 +115,9 @@ def locais(lat, lon, raio, categorias):
             formatted = attraction['properties']['formatted'] if 'formatted' in attraction['properties'] else 'N/A'
             location_lat = attraction['geometry']['coordinates'][1]
             location_lon = attraction['geometry']['coordinates'][0]
+
+            if country != 'N/A':
+                countries.add(country)
 
             attraction_info = {
             "Nome": name,
@@ -138,23 +143,35 @@ def locais(lat, lon, raio, categorias):
     except Exception as e:
         print(f"Ocorreu um erro: {e}")
 
-    return attractions_list, attractions_count, total_distance
+    return attractions_list, attractions_count, total_distance, countries
 
-def filtros(attractions_list, attractions_count, total_distance):
-    # Filtrar as atrações com base nas preferências do usuário
+def filtros(attractions_list, attractions_count, total_distance, countries):
+
+    filtered_attractions= []
+
     print("### Filtrar Atrações ###")
     filter_option = input("Escolha uma opção de filtro (1 - Distância, 2 - País): ")
 
     if filter_option == '1':
         max_distance = float(input("Digite a distância máxima desejada em kms: "))
         filtered_attractions = [attraction_info for attraction_info in attractions_list if attraction_info["Distância à localização de partida"] <= max_distance]
+
     elif filter_option == '2':
-        target_country = input("Digite o país desejado para filtrar: ")
-        filtered_attractions = [attraction_info for attraction_info in attractions_list if attraction_info["País"] == target_country]
+        if len(countries) > 1:
+            print(countries)
+            escolha = input("Digite o país desejado para filtrar: ").lower()
+            matching_attractions = [attraction_info for attraction_info in attractions_list if attraction_info['country'].lower() == escolha.lower()]
+        
+            if not filtered_attractions:
+                print("Esse país não está entre os possíveis")
+            else:
+                filtered_attractions = matching_attractions
+        
+        return filtered_attractions
+
     else:
         print("Opção de filtro inválida.")
 
-    # Exibir a lista de atrações após a filtragem
     print("\n### Lista de Atrações Filtradas ###")
     for filtered_attraction in filtered_attractions:
         print(filtered_attraction)
@@ -166,8 +183,6 @@ def filtros(attractions_list, attractions_count, total_distance):
     else:
         print("Nenhuma atração encontrada após a filtragem.")
 
-# Exemplo de chamada da função
-# Suponha que você já tenha as variáveis attractions_list, attractions_count, total_distance
 
 
 
@@ -190,7 +205,14 @@ def main():
 
     resultados = locais(lat, lon, raio, cat_espec)
 
-    print("Deseja especificar a sua pesquisa?")
+    lista_atracoes = resultados[0]
+    total_atracoes = resultados[1]
+    distancia_total = resultados[2]
+    paises = resultados [3]
 
+    querer = input("Deseja especificar a sua pesquisa? (1) Sim (2) Não")
+    if querer == "1":
+        filtro = filtros(lista_atracoes, total_atracoes, distancia_total, paises)
+        print(filtro)
 
 main()
