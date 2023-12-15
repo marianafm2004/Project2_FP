@@ -59,14 +59,14 @@ def especificar (categorias, cat_aceites):
         if subcat:
             resposta = input('''Queres especificar a categoria {}?
                 (1) Não
-                (2) Sim '''.format(item))
+                (2) Sim \n'''.format(item))
         
             if resposta == "1":
                 resultados_finais.append(item)
 
             else:
                 print("As categorias disponíveis são {}".format(list(subcat.keys())))
-                cat_escolhidas = input("Quais são as categorias? Separa-as por uma vírgula ").lower().split(",")
+                cat_escolhidas = input("Quais são as categorias? ").lower().split(",")
                 
                 cat_escolhidas = verificacao(subcat, cat_escolhidas)
 
@@ -133,13 +133,13 @@ def locais(lat, lon, raio, categorias):
             attractions_list.append(attraction_info)
             
 
-            print(f"Nome: {name}\nPaís: {country}\nCidade: {city}\nCódifo Postal: {postcode}\nRua: {street}\nEndereao Completo: {formatted}\nLocalizaaão (Lat, Lon): ({location_lat}, {location_lon})\nDistância à localizaaão de partida: {distance} km\n")
+            print(f"Nome: {name}\nPaís: {country}\nCidade: {city}\nCódigo Postal: {postcode}\nRua: {street}\nEndereao Completo: {formatted}\nLocalização (Lat, Lon): ({location_lat}, {location_lon})\nDistância à localização de partida: {distance} km\n")
 
         print(f"Total de atrações encontradas: {attractions_count}")
         
 
     except requests.exceptions.HTTPError as err:
-        print(f"Erro na solicitaaão HTTP: {err}")
+        print(f"Erro na solicitação HTTP: {err}")
     except Exception as e:
         print(f"Ocorreu um erro: {e}")
 
@@ -150,7 +150,7 @@ def filtros(attractions_list, attractions_count, total_distance, countries):
     filtered_attractions= []
 
     print("### Filtrar Atrações ###")
-    filter_option = input("Escolha uma opção de filtro (1 - Distância, 2 - País): ")
+    filter_option = input("Escolha uma opção de filtro (1 - Distância, 2 - País): \n ")
 
     if filter_option == '1':
         max_distance = float(input("Digite a distância máxima desejada em kms: "))
