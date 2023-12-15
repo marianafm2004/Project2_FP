@@ -36,16 +36,39 @@ def verificacao(categorias, cat_escolhidas):
     
     return cat_aceites
 
-def verificar_lat_lon_raio(lat, lon, raio):
+def pedidos():
+    while True:
+        try:
+            lat = float(input("Latitude: "))
+            if -90 <= lat <= 90:
+                break
+            else:
+                print("Valor não aceite para a latitude, deve estar entre -90 e 90.")
 
-    while not (-90 <= lat <= 90):
-        lat = float(input("Valor não aceite para a latitude, escreve outro valor: "))
+        except ValueError:
+            print("Utilizaste caracteres que não são números")
 
-    while not (-180 <= lon <= 180):
-        lon = float(input("Valor não aceite para a longitude, escreve outro valor: "))
-    
-    while raio <= 0:
-        raio = float(input("Valor não aceite para o raio, escreve outro valor: "))
+    while True:
+        try:
+            lon = float(input("Longitude: "))
+            if -180 <= lon <= 180:
+                break
+            else:
+                print("Valor não aceite para a longitude, deve estar entre -180 e 180.")
+
+        except ValueError:
+            print("Utilizaste caracteres que não são números")
+
+    while True:
+        try:
+            raio = float(input("Raio: "))
+            if raio > 0:
+                break
+            else:
+                print("Valor não aceite para o raio, deve ser maior que zero.")
+
+        except ValueError:
+            print("Utilizaste caracteres que não são números")
 
     return lat, lon, raio
 
@@ -55,24 +78,26 @@ def especificar (categorias, cat_aceites):
 
     for item in cat_aceites:
         subcat = categorias[item]
+
         
         if subcat:
             resposta = input('''Queres especificar a categoria {}?
                 (1) Não
-                (2) Sim \n'''.format(item))
+                (2) Sim '''.format(item))
         
             if resposta == "1":
                 resultados_finais.append(item)
 
-            else:
+            elif resposta == "2":
                 print("As categorias disponíveis são {}".format(list(subcat.keys())))
-                cat_escolhidas = input("Quais são as categorias? ").lower().split(",")
+                cat_escolhidas = input("Quais são as categorias? Separa-as por uma vírgula ").lower().split(",")
                 
                 cat_escolhidas = verificacao(subcat, cat_escolhidas)
 
                 if cat_escolhidas:
                     sub_cat_aceites = especificar(subcat, cat_escolhidas)
                     resultados_finais.extend("{}.{}".format(item, subcat) for subcat in sub_cat_aceites)
+        
         else:
             resultados_finais.append(item)
 
@@ -133,13 +158,13 @@ def locais(lat, lon, raio, categorias):
             attractions_list.append(attraction_info)
             
 
-            print(f"Nome: {name}\nPaís: {country}\nCidade: {city}\nCódigo Postal: {postcode}\nRua: {street}\nEndereao Completo: {formatted}\nLocalização (Lat, Lon): ({location_lat}, {location_lon})\nDistância à localização de partida: {distance} km\n")
+            print(f"Nome: {name}\nPaís: {country}\nCidade: {city}\nCódifo Postal: {postcode}\nRua: {street}\nEndereao Completo: {formatted}\nLocalizaaão (Lat, Lon): ({location_lat}, {location_lon})\nDistância à localizaaão de partida: {distance} km\n")
 
         print(f"Total de atrações encontradas: {attractions_count}")
         
 
     except requests.exceptions.HTTPError as err:
-        print(f"Erro na solicitação HTTP: {err}")
+        print(f"Erro na solicitaaão HTTP: {err}")
     except Exception as e:
         print(f"Ocorreu um erro: {e}")
 
@@ -150,38 +175,52 @@ def filtros(attractions_list, attractions_count, total_distance, countries):
     filtered_attractions= []
 
     print("### Filtrar Atrações ###")
-    filter_option = input("Escolha uma opção de filtro (1 - Distância, 2 - País): \n ")
+    filter_option = input("Escolha uma opção de filtro (1 - Distância, 2 - País): ")
 
     if filter_option == '1':
         max_distance = float(input("Digite a distância máxima desejada em kms: "))
         filtered_attractions = [attraction_info for attraction_info in attractions_list if attraction_info["Distância à localização de partida"] <= max_distance]
 
     elif filter_option == '2':
+        total = 0
         if len(countries) > 1:
             print(countries)
             escolha = input("Digite o país desejado para filtrar: ").lower()
-            matching_attractions = [attraction_info for attraction_info in attractions_list if attraction_info['country'].lower() == escolha.lower()]
         
+            matching_attractions = [
+                {
+                    "Nome": attraction_info.get("Nome", "N/A"),
+                    "País": attraction_info.get("País", "N/A"),
+                    "Cidade": attraction_info.get("Cidade", "N/A"),
+                    "Código Postal": attraction_info.get("Código Postal", "N/A"),
+                    "Rua": attraction_info.get("Rua", "N/A"),
+                    "Endereço Completo": attraction_info.get("Endereço Completo", "N/A"),
+                    "Localização (Lat, Lon)": attraction_info.get("Localização (Lat, Lon)", ("N/A", "N/A")),
+                    "Distância à localização de partida": attraction_info.get("Distância à localização de partida", 0)
+                }    
+                for attraction_info in attractions_list
+                if attraction_info.get("País", "").lower() == escolha.lower()
+            ]
+
+            filtered_attractions = matching_attractions
+
             if not filtered_attractions:
                 print("Esse país não está entre os possíveis")
-            else:
-                filtered_attractions = matching_attractions
+
+            print("\n### Lista de Atrações Filtradas ###")
+            
+            for attraction in filtered_attractions:
+                total += 1
+                print(f"""Nome: {attraction['Nome']}\n"País: {attraction['País']}\n"Cidade: {attraction['Cidade']}\n"Código Postal: {attraction['Código Postal']}\n"Rua: {attraction['Rua']}\n"Endereço Completo: {attraction['Endereço Completo']}\n"Localização (Lat, Lon): {attraction['Localização (Lat, Lon)']}\n"Distância à localização de partida: {attraction['Distância à localização de partida']} km""")
         
-        return filtered_attractions
+            print(f"Total de atrações encontradas: {total}")
+
+        else:
+            print("Todas as atrações são apenas num país, não é preciso filtrar")
+
 
     else:
-        print("Opção de filtro inválida.")
-
-    print("\n### Lista de Atrações Filtradas ###")
-    for filtered_attraction in filtered_attractions:
-        print(filtered_attraction)
-
-    if attractions_count > 0:
-        average_distance = total_distance / attractions_count
-        print(f"Total de atrações encontradas: {attractions_count}")
-        print(f"Distância média às atrações: {average_distance:.2f} km")
-    else:
-        print("Nenhuma atração encontrada após a filtragem.")
+        print("Valor não aceite")
 
 
 
@@ -190,29 +229,27 @@ def main():
     ficheiro = open("categories.txt", "r")
     cat_gerais = categorias(ficheiro)
 
-    lat = float(input("Latitude: "))
-    lon = float(input("Longitude: "))
-    raio = float(input("Raio: "))
-
-    ver = verificar_lat_lon_raio(lat, lon, raio)
+    lat, lon, raio = pedidos()
 
     print("As categorias disponíveis são {}".format(list(cat_gerais.keys())))
     cat_escolhidas = input("Quais são as categorias? Separa-as por uma vírgula ").lower().split(",")
     cat_usar = verificacao(cat_gerais, cat_escolhidas)
-    print(cat_usar)
+    
     cat_espec = especificar(cat_gerais, cat_usar)
-    print(cat_espec)
 
-    resultados = locais(lat, lon, raio, cat_espec)
 
-    lista_atracoes = resultados[0]
-    total_atracoes = resultados[1]
-    distancia_total = resultados[2]
-    paises = resultados [3]
+    lista_atracoes, total_atracoes, distancia_total, paises = locais(lat, lon, raio, cat_espec)
 
-    querer = input("Deseja especificar a sua pesquisa? (1) Sim (2) Não")
-    if querer == "1":
+    if total_atracoes == "0":
+        exit(1)
+
+    filtrar = input("Deseja filtrar a sua pesquisa? (1) Sim (2) Não \n")
+    if filtrar == "1":
         filtro = filtros(lista_atracoes, total_atracoes, distancia_total, paises)
-        print(filtro)
+    elif filtrar == "2":
+        exit(1)
+    else:
+        print("Valor não aceite")
+        filtrar = input("Deseja filtrar a sua pesquisa? (1) Sim (2) Não \n")
 
 main()
