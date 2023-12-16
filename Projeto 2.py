@@ -1,7 +1,17 @@
 import requests
 from requests.structures import CaseInsensitiveDict
+import math
 
-def categorias(ficheiro):
+url = "https://api.geoapify.com/v2/places?categories=commercial.supermarket&filter=rect%3A10.716463143326969%2C48.755151258420966%2C10.835314015356737%2C48.680903341613316&limit=20&apiKey=d8132db320a1439186bc2f9754fee383"
+
+headers = CaseInsensitiveDict()
+headers["Accept"] = "application/json"
+
+resp = requests.get(url, headers=headers)
+
+
+
+def categorias(ficheiro):                          #Função para criar um dicionário com todas as categorias presentes no ficheiro 
     linhas = []
     categorias = {}
     for line in ficheiro:
@@ -10,136 +20,285 @@ def categorias(ficheiro):
     for category in linhas:
         current_dict = categorias
         parts = category.split('.')
-        for part in parts:
+        for part in parts:                                             #Adiciona ao dicionário as subcategorias(cada parte depois de um ponto)
             current_dict = current_dict.setdefault(part, {})
     return categorias
 
-def pedidos_user(cat_gerais):
 
-    lat = float(input("Latitude: "))
-    lon = float(input("Longitude: "))
-    raio = float(input("Raio (em km): "))
-    print("As categorias disponíveis são {}".format(list(cat_gerais.keys())))
 
-    cat_escolhidas = input("Quais são as categorias? Separa-as por uma vírgula ").lower().split(",")
-
-    return lat, lon, raio, cat_escolhidas
-
-def verificacao(categorias, cat_escolhidas):
-    cat_aceites_inicial = ""
-    cat_aceites_middle = ""
-    cat_aceites_final = ""
-    cat_aceites_finalmesmo = ""
-    final ={}
-    perguntas = True
-    while perguntas == True:
-        for item1 in cat_escolhidas:
-            while item1 not in categorias:
-                print("A categoria {} não foi aceite, escolhe outra ".format(item1))
-                nova = input("Escolhe outra categoria: ").lower()
-                item1 = nova
-                
-            cat_aceites_inicial == item1
-            print("Categoria aceite!Especifica o resto da categoria. Aqui estão as especificões: ", categorias[item1])
-            cat_escolhida_middle = input("Quais são as categorias?").lower()
-
-            while cat_escolhida_middle not in categorias[item1]:
-                print("A categoria {} não foi aceite, escolhe outra ".format(cat_escolhida_middle))
-                nova = input("Escolhe outra categoria: ").lower()
-                cat_escolhida_middle = nova
-            
-            cat_aceites_middle = cat_escolhida_middle
-
-            if categorias[cat_escolhida_middle] == {""}:
-                    final.setdefault(item1, cat_escolhida_middle)
-                    print("Categoria aceite")
-
+def pedidos():                                          #Função para pedir os dados necessários ao utilizador e confirmá-los
+    while True:
+        try:
+            lat = float(input("Latitude: "))
+            if -90 <= lat <= 90:
+                break
             else:
+                print("Valor não aceite para a latitude, deve estar entre -90 e 90.")
 
-                cat_escolhida_final = input("Quais são as categorias?")
-                print("Categorias aceites!Especifica o resto da categoria. Aqui estão as especificões: ", categorias[item1[cat_escolhida_middle]])
+        except ValueError:
+            print("Utilizaste caracteres que não são números")
 
-                while  cat_escolhida_final not in categorias[item1[cat_escolhida_middle]]:
-                    print("A categoria {} não foi aceite, escolhe outra ".format(cat_escolhida_final))
-                    nova = input("Escolhe outra categoria: ").lower()
-                    cat_escolhida_final = nova
-                print("Categoria aceite")
-                cat_aceites_final == cat_escolhida_final
+    while True:
+        try:
+            lon = float(input("Longitude: "))
+            if -180 <= lon <= 180:
+                break
+            else:
+                print("Valor não aceite para a longitude, deve estar entre -180 e 180.")
 
-                if categorias[cat_escolhida_final] == {}:
-                    final.setdefault(item1, cat_aceites_middle, cat_aceites_final)
-                    print("Categoria aceite")
+        except ValueError:
+            print("Utilizaste caracteres que não são números")
 
-                else:
-                    cat_escolhida_finalmesmo = input("Quais são as categorias?")
-                    print("Categorias aceites!Especifica o resto da categoria. Aqui estão as especificões: ", categorias[item1[cat_escolhida_middle[cat_escolhida_final]]])
-                    while  cat_escolhida_finalmesmo not in categorias[item1[cat_escolhida_middle[cat_escolhida_final]]]:
-                        print("A categoria {} não foi aceite, escolhe outra ".format(cat_escolhida_finalmesmo))
-                        nova = input("Escolhe outra categoria: ").lower()
-                        cat_escolhida_finalmesmo = nova
-                    cat_aceites_finalmesmo ==cat_escolhida_finalmesmo
-                    final.setdefault(cat_aceites_inicial, cat_aceites_middle, cat_aceites_final, cat_aceites_finalmesmo)
-                    print("Categoria aceite")
-                    perguntas = False
-            
-    return final
+    while True:
+        try:
+            raio = float(input("Raio: "))
+            if raio > 0:
+                break
+            else:
+                print("Valor não aceite para o raio, deve ser maior que zero.")
+
+        except ValueError:
+            print("Utilizaste caracteres que não são números")
+
+    return lat, lon, raio
 
 
-"""
-def verificacao(categorias, cat_escolhidas):
+
+def verificacao(categorias, cat_escolhidas):                #Função para verificar se as categorias escolhidas pelo utilizador estão presentes no dicionário das categorias
     cat_aceites = []
 
-    for item in cat_escolhidas:
-        while item not in categorias:
-            print("A categoria {} não foi aceite, escolhe outra ".format(item))
+    for cat in cat_escolhidas:
+        while cat not in categorias:
+            print("A categoria {} não foi aceite, escolhe outra ".format(cat))
             nova = input("Escolhe outra categoria: ").lower()
-            item = nova
-
-        print("A categoria foi aceite!")
-        cat_aceites.append(item)
+            cat = nova
+        
+        print("A categoria {} foi aceite!".format(cat))
+        cat_aceites.append(cat)
     
     return cat_aceites
 
-def especificacoes (cat_gerais, cat_usar):
 
-    for cat in cat_usar:
-        subcategorias = cat_gerais[cat]
+
+def especificar (categorias, cat_aceites):                      #Função que permite ao utilizador especificar as categorias que quer pesquisar, se quiser
+    resultados_finais = []
+
+    for item in cat_aceites:
+        subcat = categorias[item]                           
+
         
-        if subcategorias:
-            print("As especificaaões disponíveis para {} são {}".format(cat,list(subcategorias.keys())))
-            esp = input("Escolhe as especificaaões: Separa-as por uma vírgula ").lower().split(",")
-            if verificacao(subcategorias, esp):
-                return esp
+        if subcat:                                                          #Sempre que existirem subcategorias, o utilizador pode responder se quer especificar até responder que não
+            resposta = input('''Queres especificar a categoria {}?          
+                (1) Não
+                (2) Sim '''.format(item))
+        
+            if resposta == "1":
+                resultados_finais.append(item)
+
+            elif resposta == "2":
+                print("As categorias disponíveis são {}".format(list(subcat.keys())))
+                cat_escolhidas = input("Quais são as categorias? Separa-as por uma vírgula ").lower().split(",")
+                
+                cat_escolhidas = verificacao(subcat, cat_escolhidas)                    #Utiliza a função da verificação para verificar se o input faz parte das categorias possíveis
+
+                if cat_escolhidas:
+                    sub_cat_aceites = especificar(subcat, cat_escolhidas)                                   #Caso a subcategoria se verifique, a própria função especificar será usada
+                    resultados_finais.extend("{}.{}".format(item, subcat) for subcat in sub_cat_aceites)    #Para o caso do utilizador quiser especificar essa categoria
+        
         else:
-            break
-"""
+            resultados_finais.append(item)
+
+    return resultados_finais
 
 
-def locais(lat, lon, raio, categorias):
+
+def locais(lat, lon, raio, categorias):                         #Função para buscar os locais tendo em conta os pedidos e as informações do cliente
     
-    url = "https://api.geoapify.com/v2/places?categories={}&filter=around({},{},{})&limit=20&apiKey=d8132db320a1439186bc2f9754fee383".format(categorias, lat, lon, raio)
+    api_key = '546b4b4308c146439de98098809edbbd'
 
-    headers = CaseInsensitiveDict()
-    headers["Accept"] = "application/json"
+    categorias = ','.join(categorias)
+    api_url = f'https://api.geoapify.com/v2/places?categories={categorias}&lat={lat}&lon={lon}&radius={raio}&apiKey={api_key}'
 
-    resp = requests.get(url, headers=headers)
-    return resp.json().get('features', [])
+    try:
+        response = requests.get(api_url)
+        response.raise_for_status()
+        data = response.json()
+
+        attractions_list = []           #Criar uma lista com as atrações
+        attractions_count = 0           #O número de atrações encontradas
+        total_distance = 0
+        countries = set()               #Um conjunto com o nome dos países das atrações
+
+        print("### Lista de Atrações ###\n")
+        
+        for attraction in data['features']:
+            attractions_count += 1
+            distance = attraction['properties']['distance'] if 'distance' in attraction['properties'] else 0
+            distance_kms = distance / 1000
+            total_distance += distance_kms
+
+                                                                                                                    #Preenchimento dos dados com a informação da API
+            name = attraction['properties']['name'] if 'name' in attraction['properties'] else 'N/A'
+            country = attraction['properties']['country'] if 'country' in attraction['properties'] else 'N/A'
+            street = attraction['properties']['street'] if 'street' in attraction['properties'] else 'N/A'
+            city = attraction['properties']['city'] if 'city' in attraction['properties'] else 'N/A'
+            postcode = attraction['properties']['postcode'] if 'postcode' in attraction['properties'] else 'N/A'
+            formatted = attraction['properties']['formatted'] if 'formatted' in attraction['properties'] else 'N/A'
+            location_lat = attraction['geometry']['coordinates'][1]
+            location_lon = attraction['geometry']['coordinates'][0]
+
+            if country != 'N/A':
+                countries.add(country)
+
+            attraction_info = {
+            "Nome": name,
+            "País": country,
+            "Cidade": city,
+            "Código Postal": postcode,
+            "Rua": street,
+            "Endereço  Completo": formatted,
+            "Localização (Lat, Lon)": (location_lat, location_lon),
+            "Distância à localização de partida": distance_kms
+            }
+
+            attractions_list.append(attraction_info)            #Adicionar a atração e as suas informações à lista das atrações
+            
+            print(f"Nome: {name}\nPaís: {country}\nCidade: {city}\nCódigo Postal: {postcode}\nRua: {street}\nEndereço Completo: {formatted}\nLocalização (Lat, Lon): ({location_lat}, {location_lon})\nDistância à localização de partida: {distance_kms} km\n")
+        
+        average_distance = total_distance / attractions_count                   #Distância média do ponto inicial às atrações
+        print(f"Distância média às atrações: {average_distance:.3f} km")
+        print(f"Total de atrações encontradas: {attractions_count}")
+        
+
+    except requests.exceptions.HTTPError as err:                    #Erros caso o o endereço não consiga ser processado
+        print(f"Erro na solicitaaão HTTP: {err}")
+    except Exception as e:
+        print(f"Ocorreu um erro: {e}")
+
+    return attractions_list, attractions_count, total_distance, countries
 
 
+
+def filtros(attractions_list, countries):                   #Função para filtrar as atrações dadas pela API
+
+    filtered_attractions= []
+    total = 0
+
+    print("### Filtrar Atrações ###")
+    filter_option = input("Escolha uma opção de filtro (1 - Distância, 2 - País): ")
+
+
+    if filter_option == '1':                                     #Ordenar as opções pela distância
+        print("### Filtrar Atrações ###")
+        filter_option2 = input("Escolha uma opção de filtro (1 - Crescente, 2 - Decrescente): \n ")
+
+
+        if filter_option2 == '1':               #Ordenar por ordem crescente
+
+            sorted_attractions = sorted(attractions_list, key=lambda x: x["Distância à localização de partida"])
+            print("### Lista de Atrações (Ordenada por Distância Crescente) ###")
+
+            for attraction in sorted_attractions:
+                total +=1
+
+                print(f"""Nome: {attraction.get('Nome', 'N/A')}
+País: {attraction.get('País', 'N/A')}\
+Cidade: {attraction.get('Cidade', 'N/A')}
+Código Postal: {attraction.get('Código Postal', 'N/A')}
+Rua: {attraction.get('Rua', 'N/A')}
+Endereço Completo: {attraction.get('Endereço Completo', 'N/A')}
+Localização (Lat, Lon): {attraction.get('Localização (Lat, Lon)', ('N/A', 'N/A'))}
+Distância à localização de partida: {attraction.get('Distância à localização de partida', 'N/A')} km \n""")
+
+
+        elif filter_option2 == '2':         #Ordenar por ordem decrescente
+
+            sorted_attractions = sorted(attractions_list, key=lambda x: x["Distância à localização de partida"], reverse=True)
+            print("### Lista de Atrações (Ordenada por Distância Decrescente) ###")
+
+            for attraction in sorted_attractions:
+                total +=1
+
+                print(f"""Nome: {attraction.get('Nome', 'N/A')}
+País: {attraction.get('País', 'N/A')}\
+Cidade: {attraction.get('Cidade', 'N/A')}
+Código Postal: {attraction.get('Código Postal', 'N/A')}
+Rua: {attraction.get('Rua', 'N/A')}
+Endereço Completo: {attraction.get('Endereço Completo', 'N/A')}
+Localização (Lat, Lon): {attraction.get('Localização (Lat, Lon)', ('N/A', 'N/A'))}
+Distância à localização de partida: {attraction.get('Distância à localização de partida', 'N/A')} km \n""")
+
+
+        else:
+            print("Opção de filtro inválida.")          #Caso o utilizador não introduza um valor válido
+
+
+
+    elif filter_option == '2':                      #Filtrar as opções por um país à escolha do utilizador, caso exista mais do que um
+        if len(countries) > 1:
+            print(countries)
+            escolha = input("Digite o país desejado para filtrar: ").lower()
+        
+            filtered_attractions = [                                            #Cria-se uma lista com as atrações da lista geral em que o país é o mesmo 
+                {                                                               #Que o escolhido pelo utilizador para filtrar
+                    "Nome": attraction_info.get("Nome", "N/A"),
+                    "País": attraction_info.get("País", "N/A"),
+                    "Cidade": attraction_info.get("Cidade", "N/A"),
+                    "Código Postal": attraction_info.get("Código Postal", "N/A"),
+                    "Rua": attraction_info.get("Rua", "N/A"),
+                    "Endereço Completo": attraction_info.get("Endereço Completo", "N/A"),
+                    "Localização (Lat, Lon)": attraction_info.get("Localização (Lat, Lon)", ("N/A", "N/A")),
+                    "Distância à localização de partida": attraction_info.get("Distância à localização de partida", 0)
+
+                }
+                for attraction_info in attractions_list                               
+                if attraction_info.get("País", "").lower() == escolha.lower()
+            ]
+
+            if not filtered_attractions:                                #Caso o utilizador escolha um país que não esteja na lista de opções dada
+                print("Esse país não está entre os possíveis")
+
+            print("\n### Lista de Atrações Filtradas ###")
+            
+            for attraction in filtered_attractions:
+
+                total += 1
+                print(f"""Nome: {attraction['Nome']}\nPaís: {attraction['País']}\nCidade: {attraction['Cidade']}\nCódigo Postal: {attraction['Código Postal']}\nRua: {attraction['Rua']}\nEndereço Completo: {attraction['Endereço Completo']}\nLocalização (Lat, Lon): {attraction['Localização (Lat, Lon)']}\nDistância à localização de partida: {attraction['Distância à localização de partida']} km\n""")
+        
+        else:
+            print("Todas as atrações são apenas num país, não é preciso filtrar")
+
+
+    else:
+        print("Valor não aceite")   
+
+    print(f"Total de atrações encontradas: {total}")
 
 
 def main():
     ficheiro = open("categories.txt", "r")
     cat_gerais = categorias(ficheiro)
 
-    lat, lon, raio, cat_escolhidas = pedidos_user(cat_gerais)
+    lat, lon, raio = pedidos()
 
+    print("As categorias disponíveis são {}".format(list(cat_gerais.keys())))           #Apresenta uma lista só com as keys do dicionário com as categorias 
+    cat_escolhidas = input("Quais são as categorias? Separa-as por uma vírgula ").lower().split(",")
     cat_usar = verificacao(cat_gerais, cat_escolhidas)
-    print(cat_usar)
-    verificacao(cat_gerais, cat_usar)
-
-    resultados = locais(lat, lon, raio, categorias)
-    print(resultados)
     
+    cat_espec = especificar(cat_gerais, cat_usar)
+
+
+    lista_atracoes, total_atracoes, distancia_total, paises = locais(lat, lon, raio, cat_espec)
+
+    if total_atracoes == "0":               #No caso da API não fornecer nenhuma atração para os dados fornecidos, o programa será terminado
+        exit(1)
+
+    filtrar = input("Deseja filtrar a sua pesquisa? (1) Sim (2) Não \n")
+    if filtrar == "1":
+        filtro = filtros(lista_atracoes, paises)
+    elif filtrar == "2":                                #Caso o utilizador não queira filtrar as atrações ou ordená-las, o programa será terminado
+        exit(1)
+    else:
+        print("Valor não aceite")
 
 main()
