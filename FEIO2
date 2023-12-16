@@ -1,5 +1,6 @@
 import requests
 from requests.structures import CaseInsensitiveDict
+import math
 
 url = "https://api.geoapify.com/v2/places?categories=commercial.supermarket&filter=rect%3A10.716463143326969%2C48.755151258420966%2C10.835314015356737%2C48.680903341613316&limit=20&apiKey=d8132db320a1439186bc2f9754fee383"
 
@@ -105,6 +106,19 @@ def especificar (categorias, cat_aceites):
 
 
     
+def calcular_distancia(lat, lon, location_lat, location_lon):
+    R = 6371  # raio da Terra em quilômetros
+
+    dist_lat = (location_lat - lat) * (3.141592653589793 / 180)
+    dist_lon = (location_lon- lon) * (3.141592653589793 / 180)
+
+    a = (pow(math.sin(dist_lat / 2), 2) +
+         math.cos(lat * (3.141592653589793 / 180)) * math.cos(location_lat * (3.141592653589793 / 180)) * pow(math.sin(dist_lon / 2), 2))
+
+    c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+
+    distancia = R * c
+    return distancia
 
 def locais(lat, lon, raio, categorias):
     
@@ -159,7 +173,9 @@ def locais(lat, lon, raio, categorias):
             
 
             print(f"Nome: {name}\nPaís: {country}\nCidade: {city}\nCódifo Postal: {postcode}\nRua: {street}\nEndereao Completo: {formatted}\nLocalizaaão (Lat, Lon): ({location_lat}, {location_lon})\nDistância à localizaaão de partida: {distance} km\n")
-
+        
+        average_distance = total_distance / attractions_count
+        print(f"Distância média às atrações: {average_distance:.2f} km")
         print(f"Total de atrações encontradas: {attractions_count}")
         
 
@@ -170,7 +186,7 @@ def locais(lat, lon, raio, categorias):
 
     return attractions_list, attractions_count, total_distance, countries
 
-def filtros(attractions_list, attractions_count, total_distance, countries):
+def filtros(attractions_list, countries):
 
     filtered_attractions= []
 
@@ -178,8 +194,24 @@ def filtros(attractions_list, attractions_count, total_distance, countries):
     filter_option = input("Escolha uma opção de filtro (1 - Distância, 2 - País): ")
 
     if filter_option == '1':
-        max_distance = float(input("Digite a distância máxima desejada em kms: "))
-        filtered_attractions = [attraction_info for attraction_info in attractions_list if attraction_info["Distância à localização de partida"] <= max_distance]
+        print("### Filtrar Atrações ###")
+        filter_option2 = input("Escolha uma opção de filtro (1 - Crescente, 2 - Decrescente): \n ")
+
+        if filter_option2 == '1':
+
+            sorted_attractions = sorted(attractions_list, key=lambda x: x["Distância à localização de partida"])
+            print("### Lista de Atrações (Ordenada por Distância Crescente) ###")
+            for sorted_attraction in sorted_attractions:
+                print(sorted_attraction)
+
+        elif filter_option2 == '2':
+            sorted_attractions = sorted(attractions_list, key=lambda x: x["Distância à localização de partida"], reverse=True)
+            print("### Lista de Atrações (Ordenada por Distância Decrescente) ###")
+            for sorted_attraction in sorted_attractions:
+                print(sorted_attraction)
+        else:
+            print("Opção de filtro inválida.")
+
 
     elif filter_option == '2':
         total = 0
@@ -197,6 +229,7 @@ def filtros(attractions_list, attractions_count, total_distance, countries):
                     "Endereço Completo": attraction_info.get("Endereço Completo", "N/A"),
                     "Localização (Lat, Lon)": attraction_info.get("Localização (Lat, Lon)", ("N/A", "N/A")),
                     "Distância à localização de partida": attraction_info.get("Distância à localização de partida", 0)
+
                 }    
                 for attraction_info in attractions_list
                 if attraction_info.get("País", "").lower() == escolha.lower()
@@ -211,7 +244,7 @@ def filtros(attractions_list, attractions_count, total_distance, countries):
             
             for attraction in filtered_attractions:
                 total += 1
-                print(f"""Nome: {attraction['Nome']}\n"País: {attraction['País']}\n"Cidade: {attraction['Cidade']}\n"Código Postal: {attraction['Código Postal']}\n"Rua: {attraction['Rua']}\n"Endereço Completo: {attraction['Endereço Completo']}\n"Localização (Lat, Lon): {attraction['Localização (Lat, Lon)']}\n"Distância à localização de partida: {attraction['Distância à localização de partida']} km""")
+                print(f"""Nome: {attraction['Nome']}\n"País: {attraction['País']}\n"Cidade: {attraction['Cidade']}\n"Código Postal: {attraction['Código Postal']}\n"Rua: {attraction['Rua']}\n"Endereço Completo: {attraction['Endereço Completo']}\n"Localização (Lat, Lon): {attraction['Localização (Lat, Lon)']}\n"Distância à localização de partida: {attraction['Distância à localização de partida']} km\n""")
         
             print(f"Total de atrações encontradas: {total}")
 
