@@ -1,0 +1,3 @@
+A chave da API está no próprio código mas caso seja necessário ela é 546b4b4308c146439de98098809edbbd.
+
+Para o programa funcionar é necessário instalar o módulo requests.

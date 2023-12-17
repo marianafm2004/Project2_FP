@@ -1,5 +1,3 @@
-#Autores [118638, 118971] P3G4
-
 import requests
 from requests.structures import CaseInsensitiveDict
 import math
@@ -120,7 +118,6 @@ def locais(lat, lon, raio, categorias):                         #Função para b
     api_key = '546b4b4308c146439de98098809edbbd'
 
     categorias = ','.join(categorias)
-    #api_url = f'https://api.geoapify.com/v2/places?categories={categorias}&lat={lat}&lon={lon}&radius={raio}&apiKey={api_key}'
     api_url = f'https://api.geoapify.com/v2/places?categories={categorias}&filter=circle:{lon},{lat},{raio}&bias=proximity:{lon},{lat}&limit=100&apiKey={api_key}'
     try:
         response = requests.get(api_url)
@@ -210,7 +207,7 @@ def filtros(attractions_list, countries):                   #Função para filtr
                 total +=1
 
                 print(f"""Nome: {attraction.get('Nome', 'N/A')}
-País: {attraction.get('País', 'N/A')}\
+País: {attraction.get('País', 'N/A')}
 Cidade: {attraction.get('Cidade', 'N/A')}
 Código Postal: {attraction.get('Código Postal', 'N/A')}
 Rua: {attraction.get('Rua', 'N/A')}
@@ -228,7 +225,7 @@ Distância à localização de partida: {attraction.get('Distância à localiza�
                 total +=1
 
                 print(f"""Nome: {attraction.get('Nome', 'N/A')}
-País: {attraction.get('País', 'N/A')}\
+País: {attraction.get('País', 'N/A')}
 Cidade: {attraction.get('Cidade', 'N/A')}
 Código Postal: {attraction.get('Código Postal', 'N/A')}
 Rua: {attraction.get('Rua', 'N/A')}
