@@ -26,7 +26,7 @@ def categorias(ficheiro):                          #Função para criar um dicio
 
 
 
-def pedidos():                                          #Função para pedir os dados necessários ao utilizador e confirmá-los
+def pedidos():                                          #Função para pedir os dados necessários ao utilizador e confirmar se eles estão dentro do esperado para a api funcionar
     while True:
         try:
             lat = float(input("Latitude: "))
@@ -51,7 +51,8 @@ def pedidos():                                          #Função para pedir os 
 
     while True:
         try:
-            raio = float(input("Raio: "))
+            raio_km = float(input("Raio: "))        
+            raio = raio_km * 1000                 #converte o raio de km para metros uma vez que a apisó aceita o raio em metros
             if raio > 0:
                 break
             else:
@@ -111,30 +112,14 @@ def especificar (categorias, cat_aceites):                      #Função que pe
     return resultados_finais
 
 
-    
-def calcular_distancia(lat, lon, location_lat, location_lon):       #Função para calcular a distância entre o ponto introduzido pelo utilizador e a atração
-    R = 6371  # raio da Terra em quilômetros
-
-    dist_lat = (location_lat - lat) * (math.pi / 180)               #Passar as distâncias (latitude e longitude) de graus para radianos
-    dist_lon = (location_lon- lon) * (math.pi / 180)                
-
-    a = (pow(math.sin(dist_lat / 2), 2) +
-         math.cos(lat * (math.pi / 180)) * math.cos(location_lat * (math.pi / 180)) * pow(math.sin(dist_lon / 2), 2))
-
-    c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
-
-    distancia = R * c
-    return distancia
-
-
 
 def locais(lat, lon, raio, categorias):                         #Função para buscar os locais tendo em conta os pedidos e as informações do cliente
     
     api_key = '546b4b4308c146439de98098809edbbd'
 
     categorias = ','.join(categorias)
-    api_url = f'https://api.geoapify.com/v2/places?categories={categorias}&lat={lat}&lon={lon}&radius={raio}&apiKey={api_key}'
-
+    #api_url = f'https://api.geoapify.com/v2/places?categories={categorias}&lat={lat}&lon={lon}&radius={raio}&apiKey={api_key}'
+    api_url = f'https://api.geoapify.com/v2/places?categories={categorias}&filter=circle:{lon},{lat},{raio}&bias=proximity:{lon},{lat}&limit=100&apiKey={api_key}'
     try:
         response = requests.get(api_url)
         response.raise_for_status()
@@ -150,7 +135,8 @@ def locais(lat, lon, raio, categorias):                         #Função para b
         for attraction in data['features']:
             attractions_count += 1
             distance = attraction['properties']['distance'] if 'distance' in attraction['properties'] else 0
-            total_distance += distance
+            distance_kms = distance / 1000
+            total_distance += distance_kms
 
                                                                                                                     #Preenchimento dos dados com a informação da API
             name = attraction['properties']['name'] if 'name' in attraction['properties'] else 'N/A'
@@ -173,15 +159,15 @@ def locais(lat, lon, raio, categorias):                         #Função para b
             "Rua": street,
             "Endereço  Completo": formatted,
             "Localização (Lat, Lon)": (location_lat, location_lon),
-            "Distância à localização de partida": distance
+            "Distância à localização de partida": distance_kms
             }
 
             attractions_list.append(attraction_info)            #Adicionar a atração e as suas informações à lista das atrações
             
-            print(f"Nome: {name}\nPaís: {country}\nCidade: {city}\nCódigo Postal: {postcode}\nRua: {street}\nEndereço Completo: {formatted}\nLocalização (Lat, Lon): ({location_lat}, {location_lon})\nDistância à localização de partida: {distance} km\n")
+            print(f"Nome: {name}\nPaís: {country}\nCidade: {city}\nCódigo Postal: {postcode}\nRua: {street}\nEndereço Completo: {formatted}\nLocalização (Lat, Lon): ({location_lat}, {location_lon})\nDistância à localização de partida: {distance_kms} km\n")
         
         average_distance = total_distance / attractions_count                   #Distância média do ponto inicial às atrações
-        print(f"Distância média às atrações: {average_distance:.2f} km")
+        print(f"Distância média às atrações: {average_distance:.3f} km")
         print(f"Total de atrações encontradas: {attractions_count}")
         
 
@@ -212,6 +198,7 @@ def filtros(attractions_list, countries):                   #Função para filtr
 
             sorted_attractions = sorted(attractions_list, key=lambda x: x["Distância à localização de partida"])
             print("### Lista de Atrações (Ordenada por Distância Crescente) ###")
+
             for attraction in sorted_attractions:
                 total +=1
 
@@ -229,6 +216,7 @@ Distância à localização de partida: {attraction.get('Distância à localiza�
 
             sorted_attractions = sorted(attractions_list, key=lambda x: x["Distância à localização de partida"], reverse=True)
             print("### Lista de Atrações (Ordenada por Distância Decrescente) ###")
+
             for attraction in sorted_attractions:
                 total +=1
 
@@ -307,11 +295,13 @@ def main():
         exit(1)
 
     filtrar = input("Deseja filtrar a sua pesquisa? (1) Sim (2) Não \n")
-    if filtrar == "1":
-        filtro = filtros(lista_atracoes, paises)
-    elif filtrar == "2":                                #Caso o utilizador não queira filtrar as atrações ou ordená-las, o programa será terminado
+    while filtrar != "2":
+        if filtrar == "1":
+            filtro = filtros(lista_atracoes, paises)
+            filtrar = input("Deseja filtrar a sua pesquisa? (1) Sim (2) Não \n")
+        else:
+            print("Valor não aceite.")
+    if filtrar == "2":                                #Caso o utilizador não queira filtrar as atrações ou ordená-las, o programa será terminado
+        print("A sua pesquisa terminou!")
         exit(1)
-    else:
-        print("Valor não aceite")
-
 main()
