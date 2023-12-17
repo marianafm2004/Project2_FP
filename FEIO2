@@ -166,15 +166,20 @@ def locais(lat, lon, raio, categorias):                         #Função para b
             
             print(f"Nome: {name}\nPaís: {country}\nCidade: {city}\nCódigo Postal: {postcode}\nRua: {street}\nEndereço Completo: {formatted}\nLocalização (Lat, Lon): ({location_lat}, {location_lon})\nDistância à localização de partida: {distance_kms} km\n")
         
-        average_distance = total_distance / attractions_count                   #Distância média do ponto inicial às atrações
-        print(f"Distância média às atrações: {average_distance:.3f} km")
-        print(f"Total de atrações encontradas: {attractions_count}")
-        
+        if attractions_count != 0:
+            average_distance = total_distance / attractions_count                   #Distância média do ponto inicial às atrações
+            print(f"Distância média às atrações: {average_distance:.3f} km")
+            print(f"Total de atrações encontradas: {attractions_count}")
+        else:
+            print("Não foram encontradas nenhumas atrações")    
+            exit(1)    
 
-    except requests.exceptions.HTTPError as err:                    #Erros caso o o endereço não consiga ser processado
+    except requests.exceptions.HTTPError as err:                    #Erros caso o o endereço não consiga ser processado ou não haja atrações
         print(f"Erro na solicitaaão HTTP: {err}")
+        exit(1)
     except Exception as e:
         print(f"Ocorreu um erro: {e}")
+        exit(1)
 
     return attractions_list, attractions_count, total_distance, countries
 
@@ -295,13 +300,14 @@ def main():
         exit(1)
 
     filtrar = input("Deseja filtrar a sua pesquisa? (1) Sim (2) Não \n")
-    while filtrar != "2":
-        if filtrar == "1":
-            filtro = filtros(lista_atracoes, paises)
-            filtrar = input("Deseja filtrar a sua pesquisa? (1) Sim (2) Não \n")
-        else:
-            print("Valor não aceite.")
-    if filtrar == "2":                                #Caso o utilizador não queira filtrar as atrações ou ordená-las, o programa será terminado
+    
+    while filtrar != "2" and filtrar != "1":
+        print("Valor não aceite.")
+        filtrar = input("Deseja filtrar a sua pesquisa? (1) Sim (2) Não \n")
+
+    if filtrar == "1":
+        filtro = filtros(lista_atracoes, paises)
+    elif filtrar == "2":
         print("A sua pesquisa terminou!")
         exit(1)
 main()
