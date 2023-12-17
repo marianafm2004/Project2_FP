@@ -1,3 +1,5 @@
+#Autores [118638, 118971] P3G4
+
 import requests
 from requests.structures import CaseInsensitiveDict
 import math
@@ -26,7 +28,7 @@ def categorias(ficheiro):                          #Função para criar um dicio
 
 
 
-def pedidos():                                          #Função para pedir os dados necessários ao utilizador e confirmá-los
+def pedidos():                                          #Função para pedir os dados necessários ao utilizador e confirmar se eles estão dentro do esperado para a api funcionar
     while True:
         try:
             lat = float(input("Latitude: "))
@@ -51,7 +53,8 @@ def pedidos():                                          #Função para pedir os 
 
     while True:
         try:
-            raio = float(input("Raio: "))
+            raio_km = float(input("Raio: "))        
+            raio = raio_km * 1000                 #converte o raio de km para metros uma vez que a apisó aceita o raio em metros
             if raio > 0:
                 break
             else:
@@ -117,8 +120,8 @@ def locais(lat, lon, raio, categorias):                         #Função para b
     api_key = '546b4b4308c146439de98098809edbbd'
 
     categorias = ','.join(categorias)
-    api_url = f'https://api.geoapify.com/v2/places?categories={categorias}&lat={lat}&lon={lon}&radius={raio}&apiKey={api_key}'
-
+    #api_url = f'https://api.geoapify.com/v2/places?categories={categorias}&lat={lat}&lon={lon}&radius={raio}&apiKey={api_key}'
+    api_url = f'https://api.geoapify.com/v2/places?categories={categorias}&filter=circle:{lon},{lat},{raio}&bias=proximity:{lon},{lat}&limit=100&apiKey={api_key}'
     try:
         response = requests.get(api_url)
         response.raise_for_status()
@@ -165,15 +168,20 @@ def locais(lat, lon, raio, categorias):                         #Função para b
             
             print(f"Nome: {name}\nPaís: {country}\nCidade: {city}\nCódigo Postal: {postcode}\nRua: {street}\nEndereço Completo: {formatted}\nLocalização (Lat, Lon): ({location_lat}, {location_lon})\nDistância à localização de partida: {distance_kms} km\n")
         
-        average_distance = total_distance / attractions_count                   #Distância média do ponto inicial às atrações
-        print(f"Distância média às atrações: {average_distance:.3f} km")
-        print(f"Total de atrações encontradas: {attractions_count}")
-        
+        if attractions_count != 0:
+            average_distance = total_distance / attractions_count                   #Distância média do ponto inicial às atrações
+            print(f"Distância média às atrações: {average_distance:.3f} km")
+            print(f"Total de atrações encontradas: {attractions_count}")
+        else:
+            print("Não foram encontradas nenhumas atrações")    
+            exit(1)    
 
-    except requests.exceptions.HTTPError as err:                    #Erros caso o o endereço não consiga ser processado
+    except requests.exceptions.HTTPError as err:                    #Erros caso o o endereço não consiga ser processado ou não haja atrações
         print(f"Erro na solicitaaão HTTP: {err}")
+        exit(1)
     except Exception as e:
         print(f"Ocorreu um erro: {e}")
+        exit(1)
 
     return attractions_list, attractions_count, total_distance, countries
 
@@ -294,11 +302,14 @@ def main():
         exit(1)
 
     filtrar = input("Deseja filtrar a sua pesquisa? (1) Sim (2) Não \n")
+    
+    while filtrar != "2" and filtrar != "1":
+        print("Valor não aceite.")
+        filtrar = input("Deseja filtrar a sua pesquisa? (1) Sim (2) Não \n")
+
     if filtrar == "1":
         filtro = filtros(lista_atracoes, paises)
-    elif filtrar == "2":                                #Caso o utilizador não queira filtrar as atrações ou ordená-las, o programa será terminado
+    elif filtrar == "2":
+        print("A sua pesquisa terminou!")
         exit(1)
-    else:
-        print("Valor não aceite")
-
 main()
